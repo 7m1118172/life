@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دخول النظام | حياة POS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Cairo', sans-serif; background: #f8fafc; height: 100vh; margin: 0; display: flex; align-items: center; justify-content: center; }
+        .login-card { background: white; padding: 3rem; border-radius: 40px; box-shadow: 0 30px 60px rgba(0,0,0,0.05); width: 100%; max-width: 450px; text-align: center; }
+        .form-group { margin: 2rem 0; text-align: right; }
+        input { width: 100%; padding: 1.2rem; border-radius: 15px; border: 2px solid #f1f5f9; font-size: 1.1rem; box-sizing: border-box; }
+        .btn { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; padding: 1.2rem; border-radius: 15px; font-weight: 800; cursor: pointer; width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <h2 style="font-weight: 900; color: #4f46e5;">دخول التجار</h2>
+        <p style="color: #64748b;">أدخل اسم متجرك (المعرف) للمتابعة</p>
+        <div class="form-group">
+            <input type="text" id="slug-input" placeholder="اسم المتجر (مثال: burger-king)" onkeypress="if(event.key==='Enter') goToLogin()">
+        </div>
+        <button class="btn" onclick="goToLogin()">متابعة</button>
+        <p style="margin-top: 2rem; font-size: 0.9rem;">ليس لديك حساب؟ <a href="/#plans" style="color: #4f46e5; text-decoration: none; font-weight: 800;">سجل الآن</a></p>
+    </div>
+    <script>
+        function goToLogin() {
+            const slug = document.getElementById('slug-input').value.trim();
+            if(!slug) return alert('يرجى إدخال اسم المتجر');
+            window.location.href = '/' + slug + '/login';
+        }
+    </script>
+</body>
+</html>

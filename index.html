@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ business.name }} | حياة POS</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        // Apply theme immediately to prevent flashing
+        const savedTheme = localStorage.getItem('pos_theme') || 'light';
+        document.documentElement.className = savedTheme + '-mode';
+        document.addEventListener('DOMContentLoaded', () => {
+            document.body.className = savedTheme + '-mode';
+        });
+    </script>
+    <style>
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        .slide-up { animation: slideUp 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes toastIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .toast {
+            background: white; color: #1e293b; padding: 1rem 2rem; border-radius: 15px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 0.8rem;
+            font-weight: 700; border-right: 5px solid #4f46e5; animation: toastIn 0.3s ease-out forwards;
+            pointer-events: auto;
+        }
+        .toast.error { border-right-color: #ef4444; }
+        .toast.success { border-right-color: #10b981; }
+        body.dark-mode .toast { background: #1e293b; color: white; }
+        
+        /* Dark Mode Fixes for specific components */
+        body.dark-mode {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --card-bg: #1e293b;
+            --border-color: #334155;
+        }
+
+        .ai-bubble-app { 
+            position: fixed; bottom: 2rem; right: 2rem; width: 65px; height: 65px; 
+            background: linear-gradient(135deg, #4f46e5, #7c3aed); border-radius: 50%; 
+            display: flex; align-items: center; justify-content: center; color: white; 
+            cursor: pointer; box-shadow: 0 10px 30px rgba(79, 70, 229, 0.4); z-index: 2000; 
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .ai-bubble-app:hover { transform: scale(1.1) rotate(5deg); }
+        .ai-window-app { 
+            position: fixed; bottom: 7rem; right: 2rem; width: 380px; height: 550px; 
+            background: var(--card-bg); border-radius: 25px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); 
+            display: none; flex-direction: column; overflow: hidden; z-index: 2000; 
+            border: 1px solid var(--border-color);
+            transform-origin: bottom right;
+        }
+        .ai-window-app.active { display: flex; animation: slideUp 0.3s ease-out; }
+        
+        /* Security Overlay Enhancements */
+        .security-modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px); z-index: 5000;
+            display: none; align-items: center; justify-content: center; padding: 2rem;
+        }
+        .security-card {
+            background: var(--card-bg); color: var(--text-color);
+            padding: 3rem; border-radius: 35px; width: 100%; max-width: 450px;
+            text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+        }
+        .premium-input-auth {
+            width: 100%; padding: 1.2rem; border-radius: 15px; border: 2px solid var(--border-color);
+            background: var(--bg-color); color: var(--text-color); font-size: 1.1rem; margin: 1.5rem 0;
+            text-align: center; letter-spacing: 5px;
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <input type="hidden" id="business-id" value="{{ business.id }}">
+    <input type="hidden" id="business-slug" value="{{ business.slug }}">
+
+    <header class="main-header">
+        <div class="header-left">
+            <div class="store-brand">
+                <img src="{{ business.logo_url }}" class="store-logo-header auto-invert-logo" id="header-logo-img">
+                <div class="logo-text">
+                    <h1>{{ business.name }}</h1>
+                    <span id="business-type-label">{{ business.business_type }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="header-actions">
+            <div class="action-item">
+                <select id="currency-select" class="premium-select">
+                    <option value="SAR">SAR (ر.س)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="BHD">BHD (د.ب)</option>
+                    <option value="AED">AED (د.إ)</option>
+                </select>
+            </div>
+            
+            <button id="theme-toggle" class="icon-btn" title="تبديل الوضع">
+                <i data-lucide="moon" id="theme-icon"></i>
+            </button>
+            
+            <div class="nav-links">
+                <button id="nav-staff" class="nav-btn active">نظام البيع</button>
+                <button id="nav-admin" class="nav-btn">لوحة التحكم</button>
+                {% if business.plan_type != 'basic' %}
+                <a href="/{{ business.slug }}/menu" target="_blank" class="nav-btn secondary-btn-link" style="text-decoration: none;">منيو الزبائن <i data-lucide="external-link" style="width: 14px;"></i></a>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <main id="app-container">
+        <!-- Staff Panel -->
+        <section id="staff-panel" class="panel active fade-in">
+            {% if business.plan_type != 'premium' %}
+            <div class="elite-ribbon">
+                <span>⭐ احصل على ذكاء اصطناعي وبطاقات ولاء.. رقّي باقتك الآن!</span>
+                <button class="upgrade-btn" onclick="window.open('/#plans', '_blank')">ترقية</button>
+            </div>
+            {% endif %}
+
+            {% if business.plan_type != 'basic' %}
+            <div class="staff-layout-top" style="margin-bottom: 1rem;">
+                <div class="incoming-orders" id="incoming-orders-section">
+                    <h3 style="font-size: 0.9rem; margin-bottom: 0.5rem;"><i data-lucide="bell"></i> طلبات الزبائن (أونلاين)</h3>
+                    <div class="orders-scroll" id="orders-list-staff"></div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="pos-grid">
+                <div class="categories-bar" id="pos-categories">
+                    <button class="cat-btn active" data-id="all">الكل</button>
+                </div>
+                
+                <div class="products-container">
+                    <div class="search-box">
+                        <input type="text" id="product-search" placeholder="ابحث عن طبق...">
+                        <i data-lucide="search"></i>
+                    </div>
+                    <div class="products-grid" id="pos-products"></div>
+                </div>
+                
+                <div class="order-sidebar slide-up">
+                    <div class="order-header">
+                        <h2>الطلب الحالي</h2>
+                        <button class="clear-btn" id="clear-cart">مسح</button>
+                    </div>
+                    <div class="order-items" id="cart-items"></div>
+                    <div class="order-summary">
+                        <div class="summary-row"><span>المجموع</span><span id="subtotal">0.00</span></div>
+                        <div class="summary-row total"><span>الإجمالي</span><span id="grand-total">0.00</span></div>
+                        <button class="checkout-btn" onclick="confirmCheckout()">تأكيد الدفع</button>
+                    </div>
+                    <div id="sidebar-calc" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <div class="calc-display" id="calc-display">0</div>
+                        <div class="calc-buttons">
+                            <button>7</button><button>8</button><button>9</button><button class="op">/</button>
+                            <button>4</button><button>5</button><button>6</button><button class="op">*</button>
+                            <button>1</button><button>2</button><button>3</button><button class="op">-</button>
+                            <button>0</button><button>.</button><button class="eq">=</button><button class="op">+</button>
+                            <button class="clear-all" style="grid-column: span 4; font-size: 0.7rem;">C مسح</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Admin Panel -->
+        <section id="admin-panel" class="panel fade-in">
+            <div class="admin-container">
+                <div class="admin-header">
+                    <h2>لوحة تحكم المدير</h2>
+                </div>
+
+                <div class="analytics-grid slide-up">
+                    <div class="analytics-card">
+                        <h3>مبيعات اليوم</h3>
+                        <div class="ana-value" id="ana-today-rev">0.00</div>
+                        <div class="ana-detail" id="ana-best-day">--</div>
+                    </div>
+                    <div class="analytics-card">
+                        <h3>دخل الشهر</h3>
+                        <div class="ana-value" id="ana-month-rev">0.00</div>
+                        <div class="ana-detail" id="ana-best-month">--</div>
+                    </div>
+                    {% if business.plan_type == 'premium' %}
+                    <div class="analytics-card elite-card">
+                        <div class="elite-badge"><i data-lucide="sparkles"></i> ذكاء اصطناعي</div>
+                        <h3>توقعات المبيعات</h3>
+                        <div class="ana-value" style="color:#10b981;">+15% غداً</div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="admin-grid" style="margin-top: 2rem;">
+                    <div class="admin-card">
+                        <h3>إضافة صنف</h3>
+                        <form id="add-category-form">
+                            <input type="text" id="cat-name-ar" placeholder="الاسم بالعربي" required>
+                            <input type="text" id="cat-name-en" placeholder="English Name" required>
+                            <button type="submit" class="primary-btn">حفظ</button>
+                        </form>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3 id="item-form-title">إضافة منتج</h3>
+                        <form id="add-item-form">
+                            <input type="hidden" id="edit-item-id">
+                            {% if business.plan_type == 'premium' %}
+                            <div style="background: linear-gradient(135deg, #f59e0b, #d97706); padding: 0.8rem; border-radius: 12px; margin-bottom: 1rem; color: white; display: flex; align-items: center; justify-content: space-between;">
+                                <div><div style="font-weight:900; font-size:0.8rem;">سحر المنيو الذكي</div><div style="font-size:0.65rem;">ارفع صورة المنيو ليضاف كاملاً!</div></div>
+                                <label for="ai-menu-image" class="primary-btn" style="width:auto; padding:0.4rem 0.8rem; font-size:0.7rem; background:white; color:#d97706; cursor:pointer;">رفع</label>
+                                <input type="file" id="ai-menu-image" style="display:none;" onchange="extractMenuWithAI(this)">
+                            </div>
+                            {% endif %}
+                            <input type="text" id="item-name-ar" placeholder="اسم الطبق بالعربي" required>
+                            <input type="text" id="item-name-en" placeholder="English Name" required>
+                            <input type="number" id="item-price" step="0.01" placeholder="السعر" required>
+                            <select id="item-category" required><option value="">اختر الصنف</option></select>
+                            
+                            <div style="display:flex; gap:0.5rem; flex-direction:column; margin-top:1rem;">
+                                <label style="font-size:0.75rem; font-weight:800; color:#475569;">صورة المنتج</label>
+                                <div style="display:flex; gap:0.5rem; align-items:center;">
+                                    <input type="file" id="item-image-file" style="font-size:0.8rem; flex:1;">
+                                    <span style="font-size:0.7rem; color:#94a3b8;">أو</span>
+                                    <input type="text" id="item-image" placeholder="رابط URL" style="flex:1;">
+                                </div>
+                            </div>
+                            <div class="form-btns" style="display:flex; gap:0.5rem; margin-top:1rem;">
+                                <button type="submit" class="primary-btn" id="item-save-btn" style="flex:2;">إضافة منتج</button>
+                                <button type="button" class="cancel-btn" id="item-cancel-edit" style="display:none; flex:1;" onclick="resetItemForm()">إلغاء</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                {% if business.plan_type == 'premium' %}
+                <div class="admin-grid" style="margin-top: 2rem;">
+                    <div class="admin-card">
+                        <h3><i data-lucide="award"></i> إعدادات الولاء</h3>
+                        <div style="display: grid; gap: 0.8rem; margin-top: 1rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-size:0.8rem;">أختام الهدية</span>
+                                <input type="number" id="loyalty-max-stamps" value="5" style="width:60px;">
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center;">
+                                <span style="font-size:0.8rem;">أقل مبلغ للختم</span>
+                                <input type="number" id="loyalty-min-amount" value="5" style="width:60px;">
+                            </div>
+                            <button class="primary-btn" style="background:#10b981;" onclick="saveLoyaltySettings()">حفظ</button>
+                        </div>
+                    </div>
+                    <div class="admin-card">
+                        <h3><i data-lucide="users"></i> زبائن الولاء</h3>
+                        <div style="max-height: 200px; overflow-y: auto;">
+                            <table class="premium-table" style="font-size: 0.8rem;">
+                                <thead><tr><th>الهاتف</th><th>الأختام</th><th>تحكم</th></tr></thead>
+                                <tbody id="loyalty-list-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="inventory-list" style="margin-top: 2rem;">
+                    <h3>قائمة المنتجات الحالية</h3>
+                    <table class="premium-table">
+                        <thead><tr><th>الاسم</th><th>الصنف</th><th>السعر</th><th>العمليات</th></tr></thead>
+                        <tbody id="inventory-tbody"></tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 3rem; text-align: center; opacity: 0.5;">
+                    حياة POS © 2026 | مخصص لـ {{ business.name }}
+                    <br>
+                    <button class="icon-btn" style="margin-top:1rem; font-size:0.7rem; opacity:0.6;" onclick="resetAllData()">[ تصفير جميع البيانات ]</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    {% if business.plan_type == 'premium' %}
+    <div id="ai-trigger" class="ai-bubble-app" onclick="toggleAI()">
+        <i data-lucide="sparkles"></i>
+    </div>
+    <div id="ai-window" class="ai-window-app">
+        <div class="ai-header-app" style="background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; padding:1.2rem; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:0.5rem;"><i data-lucide="bot"></i><span style="font-weight:900;">مساعد حياة الذكي</span></div>
+            <button onclick="toggleAI()" style="background:none; border:none; color:white; cursor:pointer;"><i data-lucide="chevron-down"></i></button>
+        </div>
+        <div class="ai-messages-app" id="ai-msgs" style="flex:1; padding:1rem; overflow-y:auto; display:flex; flex-direction:column; gap:0.8rem; background:#f8fafc;">
+            <div class="msg ai" style="background:white; padding:0.8rem; border-radius:15px; align-self:flex-start; font-size:0.9rem; box-shadow:0 2px 5px rgba(0,0,0,0.05);">أهلاً بك! أنا جاهز لمساعدتك في إدارة متجرك.</div>
+        </div>
+        <div class="ai-input-box-app" style="padding:1rem; border-top:1px solid #eee; display:flex; gap:0.5rem; background:white;">
+            <input type="text" id="ai-input-text" placeholder="اسألني أي شيء..." style="flex:1; padding:0.8rem; border-radius:12px; border:1px solid #ddd;">
+            <button onclick="sendAIMessage()" style="background:#4f46e5; color:white; border:none; width:45px; height:45px; border-radius:12px; cursor:pointer;"><i data-lucide="send"></i></button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Security Overlay (Restored IDs for app.js) -->
+    <div id="security-overlay" class="security-modal-overlay">
+        <div class="security-card slide-up">
+            <div class="security-icon" style="background:#f1f5f9; width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem;"><i data-lucide="lock" style="color:#4f46e5;"></i></div>
+            <h2 id="security-title">دخول المدير</h2>
+            <p id="security-desc" style="font-size:0.85rem; opacity:0.7; margin-bottom:1.5rem;">يرجى إدخال كلمة المرور للمتابعة</p>
+            
+            <input type="password" id="admin-pass-input" class="premium-input-auth" placeholder="كلمة المرور">
+            
+            <div id="security-confirm-group" style="display:none; margin-top:-1rem;">
+                <input type="password" id="admin-pass-confirm" class="premium-input-auth" placeholder="تأكيد كلمة المرور">
+            </div>
+
+            <div class="security-actions" style="display:flex; gap:1rem; margin-top:1rem;">
+                <button id="security-cancel-btn" class="primary-btn" style="background:#f1f5f9; color:#475569; flex:1;">إلغاء</button>
+                <button id="security-confirm-btn" class="primary-btn" style="flex:2;">دخول</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global UI Components -->
+    <div id="loader-overlay" class="loader-overlay" style="position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center;">
+        <div class="loader-spinner" style="width: 60px; height: 60px; border: 5px solid rgba(255,255,255,0.1); border-top-color: #4f46e5; border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 1.5rem;"></div>
+        <div id="loader-msg" style="font-weight:900; font-size:1.2rem;">جاري العمل بذكاء...</div>
+    </div>
+    
+    <div id="toast-container" class="toast-container" style="position: fixed; top: 2rem; left: 50%; transform: translateX(-50%); z-index: 10000; pointer-events: none; display: flex; flex-direction: column; gap: 0.8rem;"></div>
+
+    <script src="/static/js/app.js"></script>
+    <script>
+        function toggleAI() { document.getElementById('ai-window').classList.toggle('active'); }
+        lucide.createIcons();
+    </script>
+</body>
+</html>

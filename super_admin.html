@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم العليا | حياة POS</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --super-bg: #020617;
+            --super-card: #0f172a;
+            --super-accent: #f59e0b;
+        }
+        body { background: var(--super-bg); color: white; font-family: Cairo, sans-serif; margin: 0; display: flex; }
+        .sidebar { width: 280px; background: var(--super-card); height: 100vh; padding: 2rem 1rem; border-left: 1px solid rgba(255,255,255,0.05); position: fixed; }
+        .main-content { margin-right: 280px; padding: 2.5rem; width: 100%; }
+        
+        .hero-banner { background: linear-gradient(135deg, #1e293b, #0f172a); padding: 3rem; border-radius: 30px; margin-bottom: 2.5rem; border: 1px solid rgba(255,255,255,0.05); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem; }
+        .stat-card { background: var(--super-card); padding: 2rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; gap: 1.5rem; }
+        .stat-icon { width: 60px; height: 60px; background: rgba(245, 158, 11, 0.1); color: var(--super-accent); border-radius: 15px; display: flex; align-items: center; justify-content: center; }
+        
+        .section-title { font-size: 1.4rem; font-weight: 900; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.8rem; color: var(--super-accent); }
+        .business-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem; }
+        .business-card { background: var(--super-card); border-radius: 25px; padding: 1.5rem; border: 1px solid rgba(255,255,255,0.05); transition: 0.3s; }
+        .business-card:hover { transform: translateY(-5px); border-color: var(--super-accent); }
+        .card-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+        .card-header img { width: 55px; height: 55px; border-radius: 12px; object-fit: cover; background: white; }
+        
+        .super-btn { padding: 0.8rem 1.2rem; border-radius: 12px; font-weight: 700; cursor: pointer; border: none; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; font-family: inherit; }
+        .btn-primary { background: var(--super-accent); color: #020617; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-warning { background: #f59e0b; color: #020617; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-secondary { background: #334155; color: white; }
+
+        .side-tab { padding: 1rem 1.5rem; border-radius: 15px; margin-bottom: 0.5rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 1rem; opacity: 0.6; }
+        .side-tab:hover { background: rgba(255,255,255,0.03); opacity: 1; }
+        .side-tab.active { background: rgba(245, 158, 11, 0.1); color: var(--super-accent); opacity: 1; }
+        
+        .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .settings-card { background: var(--super-card); padding: 2rem; border-radius: 20px; border: 1px solid rgba(255,255,255,0.05); }
+        .settings-input { width: 100%; padding: 0.8rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: white; margin-top: 0.5rem; font-family: inherit; }
+
+        /* Project Board Styles */
+        .elite-hover { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .elite-hover:hover { transform: translateY(-10px) scale(1.02); border-color: var(--super-accent); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .plan-badge { padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; }
+        .plan-badge.basic { background: #64748b; color: white; }
+        .plan-badge.standard { background: #4f46e5; color: white; }
+        .plan-badge.premium { background: var(--super-accent); color: #020617; box-shadow: 0 5px 15px rgba(245, 158, 11, 0.3); }
+        .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.8rem; }
+        .elite-gradient { background: linear-gradient(135deg, #1e1b4b, #312e81) !important; border: 1px solid rgba(245, 158, 11, 0.3); }
+
+        .full-width { grid-column: span 2; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <div style="text-align:center; margin-bottom: 3rem;">
+            <div style="font-size: 1.5rem; font-weight: 900; color: var(--super-accent);">HAYAH POS</div>
+            <div style="font-size: 0.7rem; opacity: 0.5;">ELITE ACCESS</div>
+        </div>
+        <nav>
+            <div onclick="switchAdminTab('dashboard')" id="tab-dashboard" class="side-tab active">
+                <i data-lucide="layout-dashboard"></i> لوحة التحكم
+            </div>
+            <div onclick="switchAdminTab('projects')" id="tab-projects" class="side-tab">
+                <i data-lucide="folder-kanban"></i> إدارة المشاريع
+            </div>
+            <div onclick="switchAdminTab('settings')" id="tab-settings" class="side-tab">
+                <i data-lucide="settings"></i> إعدادات المنصة
+            </div>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div id="section-dashboard">
+            <div class="hero-banner">
+                <h1 id="top-name">إدمن النظام</h1>
+                <p style="font-size: 1.2rem; opacity: 0.7; margin-top: 0.5rem;">أهلاً بك في مقصورة القيادة.. المنصة بالكامل بين يديك</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="building"></i></div>
+                    <div>
+                        <div style="font-size: 1.5rem; font-weight: 900;">{{ businesses|length }}</div>
+                        <div style="opacity: 0.5; font-size: 0.8rem;">إجمالي المشاريع</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="users"></i></div>
+                    <div>
+                        <div style="font-size: 1.5rem; font-weight: 900;">{{ managers|length }}</div>
+                        <div style="opacity: 0.5; font-size: 0.8rem;">المدراء المساعدين</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="manager-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <div class="section-title" style="margin-bottom: 0;"><i data-lucide="shield-check"></i> المدراء المساعدين</div>
+                    <button class="super-btn btn-primary" onclick="addManager()">
+                        <i data-lucide="plus-circle"></i> إضافة مدير مساعد
+                    </button>
+                </div>
+                <div style="background: var(--super-card); border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.05);">
+                    {% for m in managers %}
+                    <div style="padding: 1.2rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="width: 40px; height: 40px; background: rgba(255,255,255,0.05); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                                <i data-lucide="user" style="width: 18px;"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight: 700;">{{ m.username }}</div>
+                                <div style="font-size: 0.75rem; opacity: 0.5;">انضم في: {{ m.created_at }}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteManager({{ m.id }})" class="super-btn btn-danger btn-sm">حذف</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div id="section-projects" style="display:none;">
+            <div class="section-title">
+                <i data-lucide="folder-kanban"></i> المشاريع النشطة
+            </div>
+            <div class="business-grid">
+                {% for b in businesses %}
+                <div class="business-card elite-hover" onclick='showProjectBoard({{ b | tojson }})'>
+                    <div class="card-header">
+                        <img src="{{ b.logo_url if b.logo_url else 'https://via.placeholder.com/50' }}">
+                        <div>
+                            <div style="font-weight: 800; font-size: 1.1rem;">{{ b.name }}</div>
+                            <div style="font-size: 0.75rem; opacity: 0.5;">{{ b.plan_type | upper }} PLAN</div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div style="font-size: 0.8rem; margin-bottom: 1rem; opacity: 0.7;">
+                            نقر لعرض لوحة التحكم الخاصة بالمشروع
+                        </div>
+                        <div class="plan-badge {{ b.plan_type }}">
+                            {{ b.plan_type }}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="section-project-board" style="display:none;">
+            <div class="hero-banner elite-gradient">
+                <div style="display:flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <h1 id="board-biz-name">--</h1>
+                        <p id="board-biz-slug">/--</p>
+                    </div>
+                    <button onclick="switchAdminTab('projects')" class="super-btn btn-secondary">
+                        <i data-lucide="arrow-left"></i> العودة للقائمة
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="trending-up"></i></div>
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: 800;">إدارة الأمان</div>
+                        <button onclick="openBoardUpdate('login')" class="super-btn btn-success btn-sm">تحديث الدخول</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="shield"></i></div>
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: 800;">باسوورد المدير</div>
+                        <button onclick="openBoardUpdate('admin')" class="super-btn btn-warning btn-sm">تحديث</button>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i data-lucide="trash"></i></div>
+                    <div>
+                        <div style="font-size: 1.2rem; font-weight: 800;">حذف المشروع</div>
+                        <button onclick="deleteCurrentBoard()" class="super-btn btn-danger btn-sm">حذف نهائي</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-card full-width elite-gradient" style="padding: 2rem; border-radius: 25px;">
+                <h3 style="color:white; margin-bottom: 1.5rem;"><i data-lucide="zap"></i> نظام التحكم المتقدم (حصري للنخبة)</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; color: #cbd5e1;">
+                    <div style="display:flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 1.2rem; border-radius: 12px;">
+                        <span>تفعيل الذكاء الاصطناعي (Chat)</span>
+                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                    </div>
+                    <div style="display:flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 1.2rem; border-radius: 12px;">
+                        <span>نظام الفروع المتعددة</span>
+                        <input type="checkbox" checked style="width: 20px; height: 20px;">
+                    </div>
+                </div>
+                <div id="board-biz-info" style="margin-top: 2rem; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.1); display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <p><strong>البريد الإلكتروني:</strong> <span id="board-biz-email">--</span></p>
+                    <p><strong>الباقة الحالية:</strong> <span id="board-biz-plan" class="plan-badge">--</span></p>
+                </div>
+                <button class="super-btn btn-primary" id="board-biz-link-btn" style="margin-top: 1.5rem; width: 100%; height: 55px;">
+                    <i data-lucide="external-link"></i> دخول واجهة المحل كمدير
+                </button>
+            </div>
+        </div>
+
+        <div id="section-settings" style="display:none;">
+            <div class="section-title">
+                <i data-lucide="settings"></i> إعدادات المنصة العامة
+            </div>
+            <div class="settings-grid">
+                <div class="settings-card full-width">
+                    <h3>نبذة عن حياة POS</h3>
+                    <textarea id="set-about" class="settings-input" rows="4">{{ settings.about_text if settings else '' }}</textarea>
+                </div>
+                <div class="settings-card">
+                    <h3 style="margin-bottom: 1rem;">أسعار الباقات (Monthly)</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.9rem; opacity: 0.7;">الباقة الأساسية</label>
+                            <input type="text" id="set-p-basic" class="settings-input" value="{{ settings.price_basic if settings else '5' }}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.9rem; opacity: 0.7;">الباقة المتكاملة</label>
+                            <input type="text" id="set-p-standard" class="settings-input" value="{{ settings.price_standard if settings else '29' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-card">
+                    <h3 style="margin-bottom: 1rem;">باقة النخبة وإعدادات الذكاء الاصطناعي</h3>
+                    <div style="display: flex; flex-direction: column; gap: 1rem;">
+                        <div>
+                            <label style="font-size: 0.8rem; opacity: 0.7;">سعر باقة النخبة</label>
+                            <input type="text" id="set-p-premium" class="settings-input" value="{{ settings.price_premium if settings else '59' }}">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.8rem; opacity: 0.7;">AI API Key (Groq)</label>
+                            <input type="password" id="set-ai-key" class="settings-input" value="{{ settings.ai_api_key if settings else '' }}">
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-card full-width">
+                    <h3 style="margin-bottom: 1rem;">أسماء الباقات في المنصة</h3>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem;">
+                        <input type="text" id="set-n-basic" class="settings-input" placeholder="اسم الباقة الأساسية" value="{{ settings.name_basic if settings.name_basic else 'باقة الانطلاق' }}">
+                        <input type="text" id="set-n-standard" class="settings-input" placeholder="اسم باقة النمو" value="{{ settings.name_standard if settings.name_standard else 'باقة النمو المتكاملة' }}">
+                        <input type="text" id="set-n-premium" class="settings-input" placeholder="اسم باقة النخبة" value="{{ settings.name_premium if settings.name_premium else 'باقة النخبة الذكية' }}">
+                    </div>
+                </div>
+                <div class="settings-card full-width">
+                    <button onclick="saveSettings()" class="super-btn btn-success" style="width: 100%; height: 60px; font-size: 1.2rem;">
+                        <i data-lucide="save"></i> حفظ جميع الإعدادات الآن
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="super-modal-overlay" class="security-modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:2000; align-items:center; justify-content:center;">
+        <div class="security-card" style="background:#fff; padding:2.5rem; border-radius:30px; width:400px; color:#020617; text-align:center;">
+            <div class="security-icon" style="background:rgba(245, 158, 11, 0.1); color:#f59e0b; width:60px; height:60px; border-radius:15px; display:flex; align-items:center; justify-content:center; margin:0 auto 1.5rem;">
+                <i data-lucide="key-round"></i>
+            </div>
+            <h2 id="modal-title">تحديث النظام</h2>
+            <p id="modal-desc" style="color:#64748b; margin-bottom:1.5rem;">يرجى إدخال البيانات المطلوبة</p>
+            
+            <div id="modal-inputs" style="display: flex; flex-direction: column; gap: 1rem;">
+                <input type="text" id="modal-input-1" class="settings-input" placeholder="القيمة الأولى" style="color:#020617; background:#f8fafc; border:1px solid #e2e8f0;">
+                <input type="password" id="modal-input-2" class="settings-input" placeholder="القيمة الثانية" style="color:#020617; background:#f8fafc; border:1px solid #e2e8f0; display: none;">
+            </div>
+            
+            <div style="display:flex; gap:1rem; margin-top:2rem;">
+                <button onclick="closeModal()" class="super-btn btn-secondary" style="flex:1;">إلغاء</button>
+                <button id="modal-confirm-btn" class="super-btn btn-primary" style="flex:1;">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        function switchAdminTab(tab) {
+            document.getElementById('section-dashboard').style.display = tab === 'dashboard' ? 'block' : 'none';
+            document.getElementById('section-settings').style.display = tab === 'settings' ? 'block' : 'none';
+            document.getElementById('section-projects').style.display = tab === 'projects' ? 'block' : 'none';
+            document.getElementById('section-project-board').style.display = tab === 'project-board' ? 'block' : 'none';
+            
+            document.getElementById('tab-dashboard').classList.toggle('active', tab === 'dashboard');
+            document.getElementById('tab-settings').classList.toggle('active', tab === 'settings');
+            document.getElementById('tab-projects').classList.toggle('active', tab === 'projects' || tab === 'project-board');
+            
+            if (tab !== 'project-board') window.selectedBiz = null;
+        }
+
+        window.selectedBiz = null;
+
+        function showProjectBoard(biz) {
+            window.selectedBiz = biz;
+            document.getElementById('board-biz-name').innerText = biz.name;
+            document.getElementById('board-biz-slug').innerText = '/' + biz.slug;
+            document.getElementById('board-biz-email').innerText = biz.email;
+            document.getElementById('board-biz-plan').innerText = biz.plan_type;
+            document.getElementById('board-biz-plan').className = 'plan-badge ' + biz.plan_type;
+            document.getElementById('board-biz-link-btn').onclick = () => window.open('/' + biz.slug, '_blank');
+            
+            switchAdminTab('project-board');
+            lucide.createIcons();
+        }
+
+        function openBoardUpdate(type) {
+            if (!window.selectedBiz) return;
+            updatePass(window.selectedBiz.id, window.selectedBiz.name, type);
+        }
+
+        function deleteCurrentBoard() {
+            if (!window.selectedBiz) return;
+            deleteBusiness(window.selectedBiz.id);
+        }
+
+        async function saveSettings() {
+            const data = {
+                about_text: document.getElementById('set-about').value,
+                price_basic: document.getElementById('set-p-basic').value,
+                price_standard: document.getElementById('set-p-standard').value,
+                price_premium: document.getElementById('set-p-premium').value,
+                ai_api_key: document.getElementById('set-ai-key').value,
+                name_basic: document.getElementById('set-n-basic').value,
+                name_standard: document.getElementById('set-n-standard').value,
+                name_premium: document.getElementById('set-n-premium').value
+            };
+            
+            const res = await fetch('/api/super/settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            if (res.ok) alert('تم حفظ الإعدادات بنجاح');
+        }
+
+        async function deleteBusiness(id) {
+            if(!confirm('هل أنت متأكد من حذف هذا المشروع نهائياً؟ لا يمكن التراجع!')) return;
+            const res = await fetch(`/api/super/delete/${id}`, { method: 'DELETE' });
+            if(res.ok) location.reload();
+        }
+
+        function updatePass(id, name, type) {
+            const overlay = document.getElementById('super-modal-overlay');
+            const title = document.getElementById('modal-title');
+            const desc = document.getElementById('modal-desc');
+            const input1 = document.getElementById('modal-input-1');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+
+            overlay.style.display = 'flex';
+            title.innerText = type === 'login' ? 'تحديث دخول ' + name : 'تحديث باسوورد مدير ' + name;
+            desc.innerText = 'أدخل كلمة المرور الجديدة للمشروع';
+            input1.type = 'password';
+            input1.placeholder = 'كلمة المرور الجديدة';
+            input1.value = '';
+
+            confirmBtn.onclick = async () => {
+                const pass = input1.value;
+                if(!pass) return alert('أدخل كلمة المرور');
+                const res = await fetch('/api/super/update-pass', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id, password: pass, type })
+                });
+                if(res.ok) {
+                    alert('تم التحديث بنجاح');
+                    closeModal();
+                }
+            };
+        }
+
+        function addManager() {
+            const overlay = document.getElementById('super-modal-overlay');
+            const input1 = document.getElementById('modal-input-1');
+            const input2 = document.getElementById('modal-input-2');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+
+            overlay.style.display = 'flex';
+            input1.placeholder = 'اسم المستخدم للمدير الجديد';
+            input1.value = '';
+            input2.style.display = 'block';
+            input2.placeholder = 'كلمة المرور';
+            input2.value = '';
+
+            confirmBtn.onclick = async () => {
+                const u = input1.value;
+                const p = input2.value;
+                if(!u || !p) return alert('أكمل البيانات');
+                const res = await fetch('/api/super/managers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: u, password: p })
+                });
+                if(res.ok) {
+                    alert('تم الإضافة بنجاح');
+                    location.reload();
+                }
+            };
+        }
+
+        async function deleteManager(id) {
+            if(!confirm('حذف هذا المدير؟')) return;
+            await fetch(`/api/super/managers/${id}`, { method: 'DELETE' });
+            location.reload();
+        }
+
+        function closeModal() {
+            document.getElementById('super-modal-overlay').style.display = 'none';
+            document.getElementById('modal-input-2').style.display = 'none';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ business.name }} | منيو الزبائن الذكي</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --cust-primary: {{ '#4f46e5' if business.plan_type != 'premium' else '#f59e0b' }};
+            --cust-bg: #f8fafc;
+            --cust-card: #ffffff;
+            --cust-text: #1e293b;
+        }
+
+        body.dark-mode {
+            --cust-bg: #020617;
+            --cust-card: #0f172a;
+            --cust-text: #f8fafc;
+        }
+
+        body { 
+            background-color: var(--cust-bg); 
+            color: var(--cust-text); 
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding-bottom: 100px;
+            transition: all 0.3s ease;
+        }
+
+        /* Premium Header */
+        .mobile-header {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(15px);
+            padding: 1.2rem 1.5rem;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        body.dark-mode .mobile-header {
+            background: rgba(15, 23, 42, 0.8);
+            border-bottom-color: rgba(255,255,255,0.05);
+        }
+
+        .biz-brand { display: flex; align-items: center; gap: 0.8rem; }
+        .biz-brand img { width: 45px; height: 45px; border-radius: 12px; object-fit: cover; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .biz-brand h1 { font-size: 1.2rem; font-weight: 900; margin: 0; }
+
+        .theme-toggle-btn {
+            background: rgba(0,0,0,0.05);
+            border: none;
+            padding: 0.6rem;
+            border-radius: 12px;
+            cursor: pointer;
+            color: var(--cust-text);
+        }
+        body.dark-mode .theme-toggle-btn { background: rgba(255,255,255,0.05); }
+
+        /* Loyalty Progress */
+        .loyalty-banner {
+            margin: 1rem;
+            background: linear-gradient(135deg, var(--cust-primary), #7c3aed);
+            color: white;
+            padding: 1.2rem;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.2);
+        }
+
+        /* Categories */
+        .cats-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 0.8rem;
+            padding: 1rem 1.5rem;
+            scrollbar-width: none;
+            position: sticky;
+            top: 75px;
+            z-index: 900;
+            background: var(--cust-bg);
+        }
+        .cats-scroll::-webkit-scrollbar { display: none; }
+        .cat-item {
+            padding: 0.7rem 1.4rem;
+            background: var(--cust-card);
+            border: 1px solid rgba(0,0,0,0.05);
+            border-radius: 15px;
+            white-space: nowrap;
+            font-weight: 700;
+            transition: 0.3s;
+            cursor: pointer;
+        }
+        .cat-item.active {
+            background: var(--cust-primary);
+            color: white;
+            box-shadow: 0 5px 15px rgba(79, 70, 229, 0.3);
+        }
+
+        /* Products Grid */
+        .products-list {
+            padding: 0 1rem;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.2rem;
+        }
+        .product-card {
+            background: var(--cust-card);
+            border-radius: 24px;
+            padding: 1rem;
+            display: flex;
+            gap: 1.2rem;
+            border: 1px solid rgba(0,0,0,0.02);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            transition: 0.3s;
+        }
+        .product-card:active { transform: scale(0.98); }
+        .product-img { width: 110px; height: 110px; border-radius: 20px; object-fit: cover; }
+        .product-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .product-info h3 { margin: 0 0 0.5rem; font-size: 1.15rem; font-weight: 800; }
+        .product-price { color: var(--cust-primary); font-weight: 900; font-size: 1.3rem; }
+        .add-btn {
+            background: var(--cust-primary);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            align-self: flex-end;
+            cursor: pointer;
+        }
+
+        /* Floating Cart */
+        .cart-bar {
+            position: fixed;
+            bottom: 2rem;
+            left: 1.2rem;
+            right: 1.2rem;
+            background: #1e293b;
+            color: white;
+            padding: 1.2rem 1.8rem;
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            z-index: 2000;
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes slideUp { from { transform: translateY(100px); } to { transform: translateY(0); } }
+
+        /* Loyalty Overlay */
+        .stamp-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 3000;
+            display: none; align-items: center; justify-content: center; padding: 2rem;
+        }
+        .stamp-card {
+            background: white; border-radius: 30px; padding: 2.5rem; text-align: center;
+            transform: scale(0.8); opacity: 0; transition: 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .stamp-card.show { transform: scale(1); opacity: 1; }
+        .stamp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0; }
+        .stamp-slot { width: 60px; height: 60px; border-radius: 50%; border: 3px dashed #e2e8f0; display: flex; align-items: center; justify-content: center; }
+        .stamp-slot.active { border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); color: #f59e0b; animation: pop 0.5s ease; }
+        @keyframes pop { 0% { transform: scale(0.5); } 100% { transform: scale(1); } }
+
+        .currency-selector {
+            border: none; background: rgba(0,0,0,0.05); padding: 0.5rem; border-radius: 10px; font-weight: 700;
+        }
+        body.dark-mode .currency-selector { background: rgba(255,255,255,0.05); color: white; }
+
+        /* Unified Premium Input Styles */
+        .premium-input {
+            width: 100%;
+            padding: 1.2rem;
+            border-radius: 18px;
+            border: 2px solid rgba(0,0,0,0.05);
+            background: #f1f5f9;
+            color: #1e293b;
+            font-size: 1.1rem;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+        }
+        body.dark-mode .premium-input {
+            background: #1e293b;
+            border-color: #334155;
+            color: #f8fafc;
+        }
+        .premium-input:focus {
+            border-color: var(--cust-primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+        body.dark-mode .premium-input:focus {
+            background: #0f172a;
+        }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { 
+            display: block; 
+            font-weight: 800; 
+            margin-bottom: 0.8rem; 
+            font-size: 1rem;
+            color: #64748b;
+        }
+        body.dark-mode .form-group label { color: #94a3b8; }
+    </style>
+</head>
+<body>
+    <header class="mobile-header">
+        <div class="biz-brand">
+            <img src="{{ business.logo_url if business.logo_url else '/static/images/default_logo.png' }}" alt="Logo">
+            <h1>{{ business.name }}</h1>
+        </div>
+        <div style="display: flex; gap: 0.8rem; align-items: center;">
+            <select id="cust-currency-select" class="currency-selector">
+                <option value="SAR">SAR</option>
+                <option value="BHD">BHD</option>
+                <option value="USD">USD</option>
+            </select>
+            <button class="theme-toggle-btn" onclick="toggleTheme()">
+                <i data-lucide="moon" id="theme-icon"></i>
+            </button>
+        </div>
+    </header>
+
+    {% if business.plan_type != 'basic' %}
+    <div class="loyalty-banner" id="loyalty-box" style="display: none;">
+        <div>
+            <div style="font-weight: 900; font-size: 1.1rem;">بطاقة الولاء الذكية ✨</div>
+            <div id="loyalty-status" style="font-size: 0.85rem; opacity: 0.9;">سجل رقمك لجمع الأختام</div>
+        </div>
+        <div id="loyalty-mini-stamps" style="display: flex; gap: 4px;"></div>
+    </div>
+    {% endif %}
+
+    <div class="cats-scroll" id="cats-container">
+        <!-- Categories injected here -->
+    </div>
+
+    <div class="products-list" id="products-grid">
+        <!-- Products injected here -->
+    </div>
+
+    <!-- Floating Cart Bar -->
+    <div class="cart-bar" id="cart-floating-bar" onclick="openOrderModal()">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <div style="background: rgba(255,255,255,0.2); padding: 0.8rem; border-radius: 15px;">
+                <i data-lucide="shopping-bag"></i>
+            </div>
+            <div>
+                <div style="font-weight: 900; font-size: 1.1rem;" id="cart-total-price">0.00</div>
+                <div style="font-size: 0.8rem; opacity: 0.8;"><span id="cart-count">0</span> أصناف في السلة</div>
+            </div>
+        </div>
+        <div style="font-weight: 900; display: flex; align-items: center; gap: 0.5rem;">
+            استكمال الطلب <i data-lucide="arrow-left"></i>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div id="order-overlay" style="position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(10px); z-index:2500; display:none; align-items:flex-end;">
+        <div style="background:var(--cust-card); width:100%; border-radius:30px 30px 0 0; max-height:90vh; display:flex; flex-direction:column;">
+            <!-- Modal Header -->
+            <div style="padding:1.5rem 2rem; border-bottom:1px solid rgba(0,0,0,0.05); display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+                <h2 style="margin:0; font-weight:900;">تفاصيل الطلب</h2>
+                <button onclick="closeOrderModal()" style="border:none; background:none; color:#94a3b8;"><i data-lucide="x" style="width:30px; height:30px;"></i></button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div style="padding:2rem; overflow-y:auto; flex:1;">
+                <div id="checkout-summary" style="margin-bottom:2rem;"></div>
+
+                <div style="height:1px; background:rgba(0,0,0,0.05); margin:1.5rem 0;"></div>
+
+                <div class="form-group">
+                    <label>اسمك الكريم</label>
+                    <input type="text" id="cust-name" class="premium-input" placeholder="مثال: أحمد محمد">
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف (للنقاط)</label>
+                    <input type="tel" id="cust-phone" class="premium-input" placeholder="33XXXXXX">
+                </div>
+                <div class="form-group">
+                    <label>رقم الطاولة / السيارة (اختياري)</label>
+                    <input type="text" id="cust-car" class="premium-input" placeholder="طاولة رقم 5 / نيسان باترول">
+                </div>
+            </div>
+
+            <!-- Sticky Footer -->
+            <div style="padding:1.5rem 2rem; border-top:1px solid rgba(0,0,0,0.05); background:var(--cust-card); border-radius:0; flex-shrink:0;">
+                <div style="margin-bottom:1rem; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:800; color:#64748b;">الإجمالي النهائي</span>
+                    <span style="font-weight:950; font-size:1.6rem; color:var(--cust-primary);" id="final-total">0.00</span>
+                </div>
+
+                <button id="send-order-btn" onclick="sendOrderToServer()" style="width:100%; padding:1.2rem; border-radius:20px; border:none; background:var(--cust-primary); color:white; font-weight:900; font-size:1.2rem; cursor:pointer; box-shadow:0 10px 20px rgba(79, 70, 229, 0.3); display:flex; align-items:center; justify-content:center; gap:0.8rem; transition:0.3s;">
+                    <span id="btn-text">تأكيد وإرسال الطلب</span> 🚀
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stamp Animation -->
+    <div id="stamp-overlay" class="stamp-overlay">
+        <div class="stamp-card" id="stamp-card">
+            <h2 style="font-weight:900; color:#f59e0b;">بطاقة الولاء الرقمية</h2>
+            <p id="loyalty-msg" style="font-weight:700; color:#64748b;"></p>
+            <div class="stamp-grid" id="stamp-grid-modal"></div>
+            <button onclick="closeStampModal()" style="width:100%; padding:1rem; border-radius:15px; border:none; background:#1e293b; color:white; font-weight:800; cursor:pointer;">إغلاق</button>
+        </div>
+    </div>
+
+    <input type="hidden" id="business-id" value="{{ business.id }}">
+    
+    <script>
+        let state = {
+            businessId: document.getElementById('business-id')?.value,
+            items: [],
+            categories: [],
+            cart: [],
+            currentCat: 'all',
+            currency: localStorage.getItem('pos_currency') || 'SAR',
+            rates: { 'SAR': 1, 'USD': 0.27, 'BHD': 0.1, 'AED': 0.98 }
+        };
+
+        async function init() {
+            if (!state.businessId) return;
+            
+            // Check theme
+            if(localStorage.getItem('pos_cust_theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('theme-icon')?.setAttribute('data-lucide', 'sun');
+            }
+
+            document.getElementById('cust-currency-select').value = state.currency;
+            
+            try {
+                const [itemRes, catRes] = await Promise.all([
+                    fetch(`/api/${state.businessId}/items`),
+                    fetch(`/api/${state.businessId}/categories`)
+                ]);
+                state.items = await itemRes.json();
+                state.categories = await catRes.json();
+                
+                renderCats();
+                renderProducts();
+                
+                // Pre-fill phone/name
+                const savedName = localStorage.getItem('pos_cust_name');
+                const savedPhone = localStorage.getItem('pos_cust_phone');
+                if(savedName) document.getElementById('cust-name').value = savedName;
+                if(savedPhone) {
+                    document.getElementById('cust-phone').value = savedPhone;
+                    checkLoyalty(savedPhone);
+                }
+            } catch(e) { console.error(e); }
+            
+            lucide.createIcons();
+            setupEvents();
+        }
+
+        function setupEvents() {
+            document.getElementById('cust-currency-select').addEventListener('change', (e) => {
+                state.currency = e.target.value;
+                localStorage.setItem('pos_currency', state.currency);
+                renderProducts();
+                updateFloatingBar();
+            });
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('pos_cust_theme', isDark ? 'dark' : 'light');
+            document.getElementById('theme-icon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            lucide.createIcons();
+        }
+
+        function renderCats() {
+            const container = document.getElementById('cats-container');
+            let html = `<div class="cat-item ${state.currentCat==='all'?'active':''}" onclick="filterCat('all')">الكل</div>`;
+            state.categories.forEach(c => {
+                html += `<div class="cat-item ${state.currentCat==c.id?'active':''}" onclick="filterCat(${c.id})">${c.name_ar}</div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        window.filterCat = (id) => {
+            state.currentCat = id;
+            renderCats();
+            renderProducts();
+        }
+
+        function renderProducts() {
+            const filtered = state.items.filter(i => state.currentCat === 'all' || i.category_id == state.currentCat);
+            const container = document.getElementById('products-grid');
+            
+            if(filtered.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:3rem; opacity:0.5;">لا يوجد أصناف حالياً</div>';
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="product-card" onclick="addToCart(${item.id})">
+                    <img src="${item.image_url || '/static/images/pizza.png'}" class="product-img" onerror="this.src='/static/images/pizza.png'">
+                    <div class="product-info">
+                        <h3>${item.name_ar}</h3>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span class="product-price">${formatCurrency(item.price)}</span>
+                            <div class="add-btn"><i data-lucide="plus"></i></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function formatCurrency(val) {
+            const rate = state.rates[state.currency];
+            const converted = val * rate;
+            const decimals = state.currency === 'BHD' ? 3 : 2;
+            return converted.toFixed(decimals) + ' ' + state.currency;
+        }
+
+        window.addToCart = (id) => {
+            const item = state.items.find(i => i.id == id);
+            if(!item) return;
+            const inCart = state.cart.find(i => i.id == id);
+            if(inCart) inCart.qty++;
+            else state.cart.push({...item, qty: 1});
+            updateFloatingBar();
+        }
+
+        function updateFloatingBar() {
+            const bar = document.getElementById('cart-floating-bar');
+            const total = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+            const count = state.cart.reduce((s, i) => s + i.qty, 0);
+            
+            if(count > 0) {
+                bar.style.display = 'flex';
+                document.getElementById('cart-count').innerText = count;
+                document.getElementById('cart-total-price').innerText = formatCurrency(total);
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
+        window.openOrderModal = () => {
+            document.getElementById('order-overlay').style.display = 'flex';
+            const total = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+            document.getElementById('final-total').innerText = formatCurrency(total);
+            document.getElementById('checkout-summary').innerHTML = state.cart.map(i => `
+                <div style="display:flex; justify-content:space-between; margin-bottom:0.8rem; font-weight:700;">
+                    <span>${i.name_ar} (x${i.qty})</span>
+                    <span>${formatCurrency(i.price * i.qty)}</span>
+                </div>
+            `).join('');
+        }
+
+        window.closeOrderModal = () => document.getElementById('order-overlay').style.display = 'none';
+
+        window.sendOrderToServer = async () => {
+            const btn = document.getElementById('send-order-btn');
+            const btnText = document.getElementById('btn-text');
+            const name = document.getElementById('cust-name').value;
+            const phone = document.getElementById('cust-phone').value;
+            const car = document.getElementById('cust-car').value;
+            
+            if(!name || !phone) return alert('يرجى إدخال الاسم ورقم الهاتف');
+
+            // Feedback: Disable button
+            btn.disabled = true;
+            btn.style.opacity = '0.7';
+            btnText.innerText = 'جاري الإرسال...';
+
+            try {
+                const total = state.cart.reduce((s, i) => s + (i.price * i.qty), 0);
+                const res = await fetch(`/api/${state.businessId}/orders`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        customer_info: `الاسم: ${name} | هاتف: ${phone} | ملاحظات: ${car}`,
+                        total_price: total,
+                        items: state.cart.map(i => ({name: i.name_ar, qty: i.qty, price: i.price})),
+                        customer_phone: phone
+                    })
+                });
+                
+                if(res.ok) {
+                    const data = await res.json();
+                    localStorage.setItem('pos_cust_name', name);
+                    localStorage.setItem('pos_cust_phone', phone);
+                    state.cart = [];
+                    updateFloatingBar();
+                    closeOrderModal();
+                    if(data.loyalty_update) showStampAnim(data.loyalty_update);
+                    else alert('شكراً لطلبك! تم الاستلام بنجاح.');
+                } else {
+                    alert('⚠️ حدث خطأ في إرسال الطلب، حاول مرة أخرى.');
+                }
+            } catch (err) {
+                alert('❌ فشل الاتصال بالخادم. تأكد من الإنترنت.');
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+                btnText.innerText = 'تأكيد وإرسال الطلب';
+            }
+        }
+
+        function showStampAnim(data) {
+            const overlay = document.getElementById('stamp-overlay');
+            const card = document.getElementById('stamp-card');
+            overlay.style.display = 'flex';
+            setTimeout(() => card.classList.add('show'), 100);
+            
+            document.getElementById('loyalty-msg').innerText = data.is_reward ? 'مبروك! طلبك القادم مجاناً 🎁' : `بقي لك ${data.max_stamps - data.stamps_count} أختام للهدية`;
+            
+            let gridHtml = '';
+            for(let i=0; i<data.max_stamps; i++) {
+                gridHtml += `<div class="stamp-slot ${i < data.stamps_count ? 'active' : ''}"><i data-lucide="award"></i></div>`;
+            }
+            document.getElementById('stamp-grid-modal').innerHTML = gridHtml;
+            lucide.createIcons();
+            checkLoyalty(document.getElementById('cust-phone').value);
+        }
+
+        window.closeStampModal = () => {
+            document.getElementById('stamp-card').classList.remove('show');
+            setTimeout(() => document.getElementById('stamp-overlay').style.display='none', 500);
+        }
+
+        async function checkLoyalty(phone) {
+            if(!phone) return;
+            const res = await fetch(`/api/${state.businessId}/loyalty-check?phone=${phone}`);
+            if(res.ok) {
+                const data = await res.json();
+                if(data) {
+                    document.getElementById('loyalty-box').style.display = 'flex';
+                    document.getElementById('loyalty-status').innerText = `لديك ${data.stamps_count} من ${data.max_stamps} أختام`;
+                    document.getElementById('loyalty-mini-stamps').innerHTML = Array(data.max_stamps).fill(0).map((_, i) => `
+                        <div style="width:10px; height:10px; border-radius:50%; background:${i < data.stamps_count ? 'white' : 'rgba(255,255,255,0.3)'};"></div>
+                    `).join('');
+                }
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
